@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f3">
+<title>预览小工具</title>
+
+<!-- 浏览器标签页与快捷方式图标 -->
+<link rel="icon" type="image/jpeg" href="https://2.58sb.cn/file/img/ycQOiamy.jpg">
+<link rel="apple-touch-icon" href="https://2.58sb.cn/file/img/ycQOiamy.jpg">
+
+<!-- Chrome / Edge 桌面端可安装应用配置 (内联 Manifest) -->
+<link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%E9%A2%84%E8%A7%88%E5%B0%8F%E5%B7%A5%E5%85%B7%22%2C%22short_name%22%3A%22%E9%A2%84%E8%A7%88%E5%B0%8F%E5%B7%A5%E5%85%B7%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f2f2f3%22%2C%22theme_color%22%3A%22%23f2f2f3%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2F2.58sb.cn%2Ffile%2Fimg%2FycQOiamy.jpg%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fjpeg%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2F2.58sb.cn%2Ffile%2Fimg%2FycQOiamy.jpg%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fjpeg%22%7D%5D%7D">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+html{background:#f2f2f3;}
+body{
+  background:#f2f2f3;
+  color:#86868b;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  padding-bottom:74px;
+  -webkit-font-smoothing:antialiased;
+  width:100%;
+  max-width:520px;
+  margin:0 auto;
+  position:relative;
+}
+svg{display:block;}
+button{font-family:inherit;cursor:pointer;}
+
+/* ---------------- 顶栏 ---------------- */
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:rgba(242,242,243,.92);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:12px 14px 10px;
+}
+.search{
+  display:flex;align-items:center;gap:9px;
+  background:#fbfbfb;border:1px solid #e6e6e8;
+  border-radius:13px;padding:0 13px;height:44px;
+  transition:border-color .2s;
+}
+.search:focus-within{border-color:#dcdce0;}
+.search .si{color:#c2c2c7;flex-shrink:0;}
+.search input{
+  flex:1;border:none;outline:none;background:transparent;
+  font-size:14px;color:#86868b;font-family:inherit;
+}
+.search input::placeholder{color:#c6c6cb;}
+
+/* ---------------- 内容区 ---------------- */
+.content{padding:0 14px 20px;}
+
+/* ---------------- 导入框 ---------------- */
+.import-box{
+  background:#fdfdfd;
+  border:1px solid #e6e6e8;
+  border-radius:14px;
+  padding:10px 12px 10px;
+  transition:box-shadow .25s, border-color .25s;
+}
+.import-box.expanded{border-color:#dcdce0;box-shadow:0 2px 14px rgba(180,180,188,.12);}
+.import-box textarea{
+  width:100%;border:none;outline:none;resize:none;
+  background:transparent;font-size:13px;color:#86868b;
+  font-family:inherit;line-height:1.7;
+  height:26px;overflow-y:auto;
+  transition:height .3s cubic-bezier(.4,0,.2,1);
+}
+.import-box.expanded textarea{height:132px;}
+.import-box textarea::placeholder{color:#c6c6cb;}
+.import-foot{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.import-foot .spacer{flex:1;}
+.parse-count{
+  font-size:11.5px;color:#c2c2c7;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:120px;
+}
+.parse-count.has{color:#a9a9ae;}
+
+/* ---------------- 按钮 ---------------- */
+.ibtn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:7px 13px;border-radius:10px;
+  border:1px solid #e6e6e8;background:#f7f7f8;
+  color:#8d8d92;font-size:12.5px;
+  transition:background .18s,color .18s;
+  user-select:none;flex-shrink:0;
+}
+.ibtn:active{background:#eeeeef;}
+.ibtn.primary{background:#eaeaed;color:#7c7c81;border-color:#e0e0e4;}
+.ibtn:disabled{opacity:.55;}
+.ibtn .ico{display:flex;}
+
+/* ---------------- 卡片 ---------------- */
+.card{
+  background:#fdfdfd;
+  border:1px solid #e6e6e8;
+  border-radius:16px;
+  padding:12px;
+  margin-top:12px;
+  box-shadow:0 1px 3px rgba(190,190,198,.08);
+  animation:fadeIn .28s ease both;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+.card-head{
+  display:flex;align-items:center;gap:11px;
+  padding-bottom:11px;
+  border-bottom:1px solid #f0f0f2; /* 超浅灰分隔线，防止与下方网格融为一体 */
+  margin-bottom:12px;
+}
+.thumb-wrap{
+  width:52px;height:52px;border-radius:11px;
+  background:#f1f1f2;overflow:hidden;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.thumb{width:100%;height:100%;object-fit:contain;}
+.thumb.broken{visibility:hidden;}
+.card-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;}
+.gname{font-size:14px;font-weight:600;color:#83838a;word-break:break-all;}
+.gauthor{font-size:11px;color:#b3b3b8;word-break:break-all;}
+
+.grid{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  gap:8px;margin-top:0;
+  overflow:hidden;
+  transition:max-height .3s cubic-bezier(.4,0,.2,1);
+}
+.cell{min-width:0;}
+.cell-img{
+  width:100%;aspect-ratio:1/1;border-radius:9px;
+  background:#f1f1f2;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.cell-img img{width:100%;height:100%;object-fit:contain;}
+.cell-img img.broken{visibility:hidden;}
+.cell-name{
+  font-size:10.5px;color:#b0b0b5;margin-top:4px;
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+.card-foot{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:11px;gap:8px;
+}
+.count{font-size:11.5px;color:#c2c2c7;flex-shrink:0;}
+.actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+
+/* ---------------- 管理页两列卡片 ---------------- */
+#manageList{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-top:12px;
+}
+#manageList .card{
+  margin-top:0;
+  padding:10px;
+}
+#manageList .card-head{
+  gap:8px;
+  padding-bottom:8px;
+  margin-bottom:8px;
+}
+#manageList .thumb-wrap{
+  width:42px;
+  height:42px;
+  border-radius:9px;
+}
+#manageList .gname{font-size:12.5px;}
+#manageList .gauthor{font-size:10px;}
+#manageList .grid{
+  gap:4px;
+}
+#manageList .cell-name{
+  font-size:9.5px;
+  margin-top:2px;
+}
+#manageList .card-foot{
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:8px;
+}
+#manageList .count{
+  font-size:10.5px;
+}
+#manageList .ibtn{
+  padding:5px 9px;
+  font-size:11.5px;
+  gap:4px;
+}
+#manageList .ibtn .ico svg{
+  width:12px;
+  height:12px;
+}
+#manageList .empty{
+  grid-column:1 / -1;
+}
+
+/* ---------------- 空状态 ---------------- */
+.empty{
+  text-align:center;color:#c6c6cb;font-size:13px;
+  padding:56px 0;
+}
+
+/* ---------------- 刷新按钮 ---------------- */
+.refresh-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:12px;margin-top:12px;
+  border-radius:14px;border:1px solid #e6e6e8;background:#fdfdfd;
+  color:#8d8d92;font-size:13.5px;
+  transition:background .18s;
+}
+.refresh-btn:active{background:#f4f4f5;}
+.refresh-btn:disabled{opacity:.6;}
+
+/* ---------------- 底部导航 ---------------- */
+.tabbar{
+  position:fixed;
+  left:50%;bottom:0;z-index:60;
+  transform:translateX(-50%);
+  width:100%;max-width:520px;
+  display:flex;
+  background:rgba(251,251,251,.96);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-top:1px solid #e8e8ea;
+  padding:6px 0 calc(6px + env(safe-area-inset-bottom));
+}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  background:none;border:none;color:#bcbcc1;
+  font-size:11px;padding:6px 0;
+  transition:color .2s;
+}
+.tab.active{color:#87878c;}
+.tab .ico{display:flex;}
+
+/* ---------------- 弹窗 ---------------- */
+.mask{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(196,196,202,.42);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+  animation:maskIn .2s ease both;
+}
+@keyframes maskIn{from{opacity:0;}to{opacity:1;}}
+.modal{
+  background:#fdfdfd;border-radius:18px;padding:18px;
+  width:100%;max-width:344px;max-height:78vh;
+  display:flex;flex-direction:column;
+  box-shadow:0 10px 34px rgba(170,170,180,.22);
+  animation:modalIn .24s cubic-bezier(.34,1.3,.64,1) both;
+}
+@keyframes modalIn{from{opacity:0;transform:scale(.94) translateY(8px);}to{opacity:1;transform:none;}}
+.modal-title{font-size:15px;font-weight:600;color:#85858b;margin-bottom:13px;}
+.modal-body{font-size:13px;color:#9b9ba0;line-height:1.7;overflow-y:auto;}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+.mbtn{
+  padding:9px 19px;border-radius:11px;
+  border:1px solid #e6e6e8;background:#f7f7f8;
+  color:#8b8b90;font-size:13px;
+  transition:background .18s;
+}
+.mbtn:active{background:#eeeeef;}
+.mbtn.primary{background:#e9e9ec;color:#7d7d82;border-color:#e1e1e5;}
+
+.field{margin-bottom:13px;}
+.field label{display:block;font-size:12px;color:#b2b2b7;margin-bottom:6px;}
+.field input{
+  width:100%;padding:11px 13px;border-radius:11px;
+  border:1px solid #e6e6e8;background:#f7f7f8;
+  font-size:13.5px;color:#86868b;outline:none;font-family:inherit;
+  transition:border-color .2s,background .2s;
+}
+.field input:focus{border-color:#dcdce0;background:#fff;}
+.field input::placeholder{color:#c6c6cb;}
+.hint{font-size:12px;color:#c2c2c7;margin-top:4px;}
+
+.ok-line{display:flex;justify-content:center;color:#c9c9cf;margin-bottom:10px;}
+.ok-text{text-align:center;color:#9b9ba0;}
+.warn-text{color:#9b9ba0;margin-bottom:10px;}
+.bad-list{max-height:34vh;overflow-y:auto;}
+.bad-item{
+  padding:9px 11px;border-radius:10px;background:#f6f6f7;
+  margin-bottom:7px;border:1px solid #ededef;
+}
+.bad-name{font-size:12.5px;color:#8b8b90;font-weight:600;margin-bottom:3px;word-break:break-all;}
+.bad-url{font-size:11px;color:#c0c0c5;word-break:break-all;line-height:1.5;}
+
+/* ---------------- Toast ---------------- */
+#toast{
+  position:fixed;left:50%;bottom:92px;
+  transform:translateX(-50%) translateY(10px);
+  background:#eaeaeD;color:#7d7d82;
+  padding:10px 18px;border-radius:20px;
+  font-size:13px;opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;
+  z-index:200;white-space:nowrap;
+  box-shadow:0 4px 18px rgba(180,180,190,.2);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ---------------- 页脚 ---------------- */
+.foot-info{
+  text-align:center;font-size:11px;color:#c9c9ce;
+  padding:26px 0 10px;line-height:1.9;
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== 主页 ==================== -->
+<div id="pageHome">
+  <div class="topbar">
+    <div class="search">
+      <span class="si">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </span>
+      <input id="homeSearch" type="text" placeholder="搜索表情包组">
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="import-box" id="importBox">
+      <textarea id="importText" placeholder="表情包名字：https://...   （每行一个，名字写在链接前面即可）"></textarea>
+      <div class="import-foot">
+        <span class="parse-count" id="parseCount"></span>
+        <span class="spacer"></span>
+        <button class="ibtn" id="btnClear">
+          <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 12.2h9L17.5 7"/></svg></span>
+          清空
+        </button>
+        <button class="ibtn primary" id="btnImport">
+          <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 10.5l4 4 4-4"/><path d="M5 19h14"/></svg></span>
+          导入
+        </button>
+        <button class="ibtn" id="btnCancel">
+          <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+          取消
+        </button>
+      </div>
+    </div>
+
+    <div id="homeList"></div>
+  </div>
+</div>
+
+<!-- ==================== 管理页 ==================== -->
+<div id="pageManage" style="display:none">
+  <div class="topbar">
+    <div class="search">
+      <span class="si">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </span>
+      <input id="manageSearch" type="text" placeholder="搜索已导入的表情包">
+    </div>
+  </div>
+
+  <div class="content">
+    <button class="refresh-btn" id="btnRefresh">
+      <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/></svg></span>
+      <span class="lbl">刷新整体链接</span>
+    </button>
+
+    <div id="manageList"></div>
+
+    <div class="foot-info">
+      表情包预览<br>
+      作者 @耳机　反馈 QQ 3937649783
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 底部导航 ==================== -->
+<div class="tabbar">
+  <button class="tab active" id="tabHome">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6.2 10v9.2h11.6V10"/></svg></span>
+    主页
+  </button>
+  <button class="tab" id="tabManage">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M18.2 5.8l-1.7 1.7M7.5 16.5l-1.7 1.7"/></svg></span>
+    管理
+  </button>
+</div>
+
+<!-- ==================== 弹窗容器 ==================== -->
+<div id="modalRoot"></div>
+
+<script>
+/* =========================================================
+   图标
+   ========================================================= */
+const ICON = {
+  chevronDown: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>`,
+  chevronUp:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14.5l6-6 6 6"/></svg>`,
+  download:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 10.5l4 4 4-4"/><path d="M5 19h14"/></svg>`,
+  trash:       `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 12.2h9L17.5 7"/></svg>`,
+  check:       `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg>`,
+  copy:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`
+};
+
+const STORAGE_KEY = 'emojiPreviewGroups_v1';
+
+/* =========================================================
+   数据层
+   ========================================================= */
+let groups = [];
+
+function loadGroups(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    groups = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(groups)) groups = [];
+  }catch(e){ groups = []; }
+}
+
+function saveGroups(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(groups)); }
+  catch(e){ toast('保存失败：存储空间不足'); }
+}
+
+function sortedGroups(){
+  return groups.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+}
+
+/* =========================================================
+   工具函数
+   ========================================================= */
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+let toastTimer = null;
+function toast(msg){
+  let el = document.getElementById('toast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+/* =========================================================
+   解析输入：文字 + 多个 URL
+   ========================================================= */
+function parseInput(text){
+  text = String(text || '').replace(/[\u00A0\u2000-\u200F\u2028\u2029\u202F\u205F\u3000\uFEFF]/g, ' ');
+
+  const urlRe = /https?:\/\/[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef"'<>`\\|]+/g;
+
+  const items = [];
+  let last = 0, m;
+
+  while((m = urlRe.exec(text)) !== null){
+    let raw = m[0];
+    const url = raw.replace(/[，。、；！？）】》”’,.;!?)\]}]+$/, '');
+
+    let name = text.slice(last, m.index);
+    name = name
+      .replace(/^[\s:：,，、\-—–_]+/, '')
+      .replace(/[\s:：,，、]+$/, '')
+      .trim();
+
+    if(!name) name = '表情包' + (items.length + 1);
+
+    items.push({ name, url });
+    last = m.index + raw.length;
+  }
+  return items;
+}
+
+/* ---------- 模糊匹配（含相似度） ---------- */
+function levenshtein(a, b){
+  const m = a.length, n = b.length;
+  if(!m) return n;
+  if(!n) return m;
+  let prev = new Array(n + 1);
+  let cur = new Array(n + 1);
+  for(let j=0;j<=n;j++) prev[j] = j;
+  for(let i=1;i<=m;i++){
+    cur[0] = i;
+    for(let j=1;j<=n;j++){
+      const cost = a[i-1] === b[j-1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + cost);
+    }
+    [prev, cur] = [cur, prev];
+  }
+  return prev[n];
+}
+
+function fuzzyMatch(text, q){
+  text = String(text||'').toLowerCase();
+  q = String(q||'').toLowerCase().trim();
+  if(!q) return true;
+  if(text.includes(q)) return true;
+
+  if(q.length >= 2){
+    let i = 0;
+    for(const ch of text){
+      if(ch === q[i]) i++;
+      if(i === q.length) return true;
+    }
+  }
+
+  const d = levenshtein(text, q);
+  const maxLen = Math.max(text.length, q.length);
+  if(maxLen && (1 - d / maxLen) >= 0.45) return true;
+
+  return false;
+}
+
+/* =========================================================
+   图片加载（普通预览）
+   ========================================================= */
+function checkImage(url){
+  return new Promise(resolve=>{
+    if(!url) return resolve(false);
+    const im = new Image();
+    let done = false;
+    const finish = ok => { if(!done){ done = true; resolve(ok); } };
+    im.onload  = ()=> finish(true);
+    im.onerror = ()=> finish(false);
+    setTimeout(()=> finish(false), 20000);
+    im.src = url;
+  });
+}
+
+/* =========================================================
+   图片加载（导出专用：支持 CORS + 图片代理，避免污染画布）
+   ========================================================= */
+function loadImgWithCors(src, timeout = 12000){
+  return new Promise(resolve=>{
+    if(!src) return resolve(null);
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    let done = false;
+    const finish = ok => { if(!done){ done = true; resolve(ok ? im : null); } };
+    im.onload = ()=> finish(true);
+    im.onerror = ()=> finish(false);
+    setTimeout(()=> finish(false), timeout);
+    im.src = src;
+  });
+}
+
+async function loadImageForCanvas(url){
+  if(!url) return null;
+
+  // 1. 直连带 CORS 尝试
+  let im = await loadImgWithCors(url, 8000);
+  if(im) return im;
+
+  // 2. 通过支持 CORS 的图片代理中转
+  const proxies = [
+    u => `https://wsrv.nl/?url=${encodeURIComponent(u)}`,
+    u => `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//i, ''))}`,
+    u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+    u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`
+  ];
+
+  for(const build of proxies){
+    try{
+      const proxied = build(url);
+      im = await loadImgWithCors(proxied, 12000);
+      if(im) return im;
+    }catch(e){}
+  }
+
+  return null;
+}
+
+/* =========================================================
+   卡片渲染
+   ========================================================= */
+function iconBtn(icon, label, cls){
+  const b = document.createElement('button');
+  b.className = 'ibtn' + (cls ? ' ' + cls : '');
+  b.innerHTML = `<span class="ico">${icon}</span><span class="lbl">${esc(label)}</span>`;
+  return b;
+}
+
+/* 复制表情包链接文字（兼容手机端和桌面端） */
+function copyGroupContent(g){
+  if(!g || !g.items || !g.items.length){
+    toast('暂无可复制的内容');
+    return;
+  }
+  // 按照规范导出格式：名字：链接（每行一个）
+  const text = g.items.map(it => `${it.name}：${it.url}`).join('\n');
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>{
+      toast('已复制链接文字');
+    }).catch(()=>{
+      fallbackCopyText(text);
+    });
+  } else {
+    fallbackCopyText(text);
+  }
+}
+
+function fallbackCopyText(text){
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    toast('已复制链接文字');
+  }catch(e){
+    toast('复制失败，请重试');
+  }
+}
+
+function buildCard(g, showActions){
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  /* ---- 头部 ---- */
+  const head = document.createElement('div');
+  head.className = 'card-head';
+
+  const thumbWrap = document.createElement('div');
+  thumbWrap.className = 'thumb-wrap';
+  const thumb = document.createElement('img');
+  thumb.className = 'thumb';
+  thumb.loading = 'lazy';
+  thumb.alt = '';
+  thumb.src = (g.items[0] && g.items[0].url) || '';
+  thumb.onerror = ()=> thumb.classList.add('broken');
+  thumbWrap.appendChild(thumb);
+
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  title.style.flex = '1';
+  const gn = document.createElement('span');
+  gn.className = 'gname';
+  gn.textContent = g.name || '未命名表情包';
+  title.appendChild(gn);
+  if(g.author){
+    const ga = document.createElement('span');
+    ga.className = 'gauthor';
+    ga.textContent = g.author;
+    title.appendChild(ga);
+  }
+
+  // 右上角复制按键（低饱和灰白风格，纯矢量图标）
+  const copyBtn = iconBtn(ICON.copy, '复制');
+  copyBtn.style.marginLeft = 'auto';
+  copyBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    copyGroupContent(g);
+  });
+
+  head.appendChild(thumbWrap);
+  head.appendChild(title);
+  head.appendChild(copyBtn);
+  card.appendChild(head);
+
+  /* ---- 网格 ---- */
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  g.items.forEach(it=>{
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+
+    const box = document.createElement('div');
+    box.className = 'cell-img';
+    const im = document.createElement('img');
+    im.loading = 'lazy';
+    im.alt = '';
+    im.src = it.url;
+    im.onerror = ()=> im.classList.add('broken');
+    box.appendChild(im);
+
+    const nm = document.createElement('div');
+    nm.className = 'cell-name';
+    nm.textContent = it.name;
+    nm.title = it.name;
+
+    cell.appendChild(box);
+    cell.appendChild(nm);
+    grid.appendChild(cell);
+  });
+  card.appendChild(grid);
+
+  /* ---- 底部 ---- */
+  const foot = document.createElement('div');
+  foot.className = 'card-foot';
+
+  const count = document.createElement('span');
+  count.className = 'count';
+  count.textContent = '共 ' + g.items.length + ' 张';
+  foot.appendChild(count);
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+
+  const expBtn = iconBtn(ICON.chevronDown, '展开');
+  expBtn.style.display = 'none';
+  actions.appendChild(expBtn);
+
+  if(showActions){
+  const saveBtn = iconBtn(ICON.download, '保存');
+  saveBtn.addEventListener('click', ()=> exportGroup(g, saveBtn));
+  actions.appendChild(saveBtn);
+}
+
+const delBtn = iconBtn(ICON.trash, '删除');
+delBtn.addEventListener('click', ()=> confirmDelete(g));
+actions.appendChild(delBtn);
+
+  foot.appendChild(actions);
+  card.appendChild(foot);
+
+  return { card, grid, expBtn };
+}
+
+function applyCollapse(grid, expBtn){
+  const cells = grid.children;
+  if(cells.length <= 5) return;
+
+  const cellH = cells[0].getBoundingClientRect().height;
+  const style = getComputedStyle(grid);
+  const rowGap = parseFloat(style.rowGap) || parseFloat(style.gap) || 8;
+  const collapsedH = cellH * 2 + rowGap;
+  const fullH = grid.scrollHeight;
+
+  if(fullH <= collapsedH + 4) return;
+
+  let expanded = false;
+  grid.style.maxHeight = collapsedH + 'px';
+  expBtn.style.display = '';
+
+  expBtn.addEventListener('click', ()=>{
+    expanded = !expanded;
+    grid.style.maxHeight = (expanded ? fullH : collapsedH) + 'px';
+    expBtn.querySelector('.lbl').textContent = expanded ? '收起' : '展开';
+    expBtn.querySelector('.ico').innerHTML = expanded ? ICON.chevronUp : ICON.chevronDown;
+  });
+}
+
+/* =========================================================
+   列表渲染
+   ========================================================= */
+const homeSearch   = document.getElementById('homeSearch');
+const manageSearch = document.getElementById('manageSearch');
+const homeList     = document.getElementById('homeList');
+const manageList   = document.getElementById('manageList');
+
+function renderHome(){
+  const q = homeSearch.value.trim();
+  homeList.innerHTML = '';
+  const arr = sortedGroups().filter(g => fuzzyMatch(g.name, q));
+
+  if(!arr.length){
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = q ? '没有找到相关表情包组' : '还没有导入表情包，先在上方粘贴链接吧';
+    homeList.appendChild(d);
+    return;
+  }
+
+  arr.forEach(g=>{
+    const { card, grid, expBtn } = buildCard(g, true);
+    homeList.appendChild(card);
+    applyCollapse(grid, expBtn);
+  });
+}
+
+function renderManage(){
+  const q = manageSearch.value.trim();
+  manageList.innerHTML = '';
+  const arr = sortedGroups().filter(g => {
+    if(!q) return true;
+    if(fuzzyMatch(g.name, q)) return true;
+    if(fuzzyMatch(g.author || '', q)) return true;
+    return g.items.some(it => fuzzyMatch(it.name, q));
+  });
+
+  if(!arr.length){
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = q ? '没有找到匹配的表情包' : '还没有导入表情包';
+    manageList.appendChild(d);
+    return;
+  }
+
+  arr.forEach(g=>{
+    const { card, grid, expBtn } = buildCard(g, false);
+    manageList.appendChild(card);
+    applyCollapse(grid, expBtn);
+  });
+}
+
+/* =========================================================
+   弹窗系统
+   ========================================================= */
+const modalRoot = document.getElementById('modalRoot');
+
+function showModal({ title, body, buttons }){
+  return new Promise(resolve=>{
+    modalRoot.innerHTML = `
+      <div class="mask">
+        <div class="modal">
+          <div class="modal-title">${title || ''}</div>
+          <div class="modal-body">${body || ''}</div>
+          <div class="modal-foot"></div>
+        </div>
+      </div>`;
+
+    const foot = modalRoot.querySelector('.modal-foot');
+    (buttons || [{ label:'好的', value:1, primary:true }]).forEach(b=>{
+      const btn = document.createElement('button');
+      btn.className = 'mbtn' + (b.primary ? ' primary' : '');
+      btn.textContent = b.label;
+      btn.addEventListener('click', ()=>{
+        modalRoot.innerHTML = '';
+        resolve(b.value);
+      });
+      foot.appendChild(btn);
+    });
+
+    modalRoot.querySelector('.mask').addEventListener('click', e=>{
+      if(e.target.classList.contains('mask')){
+        modalRoot.innerHTML = '';
+        resolve(undefined);
+      }
+    });
+  });
+}
+
+function promptGroupInfo(count){
+  return new Promise(resolve=>{
+    modalRoot.innerHTML = `
+      <div class="mask">
+        <div class="modal">
+          <div class="modal-title">导入表情包</div>
+          <div class="modal-body">
+            <div class="field">
+              <label>表情包组名字</label>
+              <input id="inName" type="text" placeholder="给这组表情包起个名字">
+            </div>
+            <div class="field">
+              <label>作者</label>
+              <input id="inAuthor" type="text" placeholder="表情包制作作者">
+            </div>
+            <div class="hint">已识别到 ${count} 张表情包</div>
+          </div>
+          <div class="modal-foot">
+            <button class="mbtn" id="mCancel">取消</button>
+            <button class="mbtn primary" id="mOk">确定</button>
+          </div>
+        </div>
+      </div>`;
+
+    const nameEl = modalRoot.querySelector('#inName');
+    const authorEl = modalRoot.querySelector('#inAuthor');
+
+    const close = v => { modalRoot.innerHTML = ''; resolve(v); };
+
+    modalRoot.querySelector('#mOk').addEventListener('click', ()=>{
+      close({
+        name: nameEl.value.trim() || '未命名表情包',
+        author: authorEl.value.trim()
+      });
+    });
+    modalRoot.querySelector('#mCancel').addEventListener('click', ()=> close(null));
+    modalRoot.querySelector('.mask').addEventListener('click', e=>{
+      if(e.target.classList.contains('mask')) close(null);
+    });
+
+    setTimeout(()=> nameEl.focus(), 120);
+  });
+}
+
+/* =========================================================
+   导入 / 清空 / 取消
+   ========================================================= */
+const importBox   = document.getElementById('importBox');
+const importText  = document.getElementById('importText');
+const btnClear    = document.getElementById('btnClear');
+const btnImport   = document.getElementById('btnImport');
+const btnCancel   = document.getElementById('btnCancel');
+const parseCountEl = document.getElementById('parseCount');
+
+let parseTimer = null;
+function updateParseCount(){
+  const items = parseInput(importText.value);
+  if(items.length){
+    parseCountEl.textContent = '识别到 ' + items.length + ' 张';
+    parseCountEl.classList.add('has');
+  }else{
+    parseCountEl.textContent = '';
+    parseCountEl.classList.remove('has');
+  }
+}
+
+importText.addEventListener('focus', ()=> importBox.classList.add('expanded'));
+importText.addEventListener('input', ()=>{
+  if(importText.value.length > 0) importBox.classList.add('expanded');
+  clearTimeout(parseTimer);
+  parseTimer = setTimeout(updateParseCount, 180);
+});
+
+btnClear.addEventListener('click', ()=>{
+  importText.value = '';
+  parseCountEl.textContent = '';
+  parseCountEl.classList.remove('has');
+  importText.focus();
+  importBox.classList.add('expanded');
+});
+
+btnCancel.addEventListener('click', ()=>{
+  importText.value = '';
+  parseCountEl.textContent = '';
+  parseCountEl.classList.remove('has');
+  importBox.classList.remove('expanded');
+  importText.blur();
+});
+
+btnImport.addEventListener('click', async ()=>{
+  const text = importText.value;
+  if(!text.trim()){ toast('请先粘贴表情包内容'); return; }
+
+  const items = parseInput(text);
+  if(!items.length){ toast('没有识别到有效的图片链接'); return; }
+
+  const info = await promptGroupInfo(items.length);
+  if(!info) return;
+
+  const group = {
+    id: 'g' + Date.now() + Math.random().toString(36).slice(2, 6),
+    name: info.name,
+    author: info.author,
+    items,
+    createdAt: Date.now()
+  };
+
+  groups.unshift(group);
+  saveGroups();
+
+  importText.value = '';
+  parseCountEl.textContent = '';
+  parseCountEl.classList.remove('has');
+  importBox.classList.remove('expanded');
+
+  renderHome();
+  renderManage();
+  toast('导入成功，共 ' + items.length + ' 张');
+});
+
+/* =========================================================
+   删除
+   ========================================================= */
+async function confirmDelete(g){
+  const r = await showModal({
+    title: '删除表情包组',
+    body: `确定要删除「<span style="color:#8b8b90">${esc(g.name)}</span>」吗？<br>删除后无法恢复。`,
+    buttons: [
+      { label:'取消', value:0 },
+      { label:'删除', value:1, primary:true }
+    ]
+  });
+  if(!r) return;
+
+  groups = groups.filter(x => x.id !== g.id);
+  saveGroups();
+  renderHome();
+  renderManage();
+  toast('已删除');
+}
+
+/* =========================================================
+   Canvas 绘制与底层逐帧硬件解码导出（低饱和灰白极简风格）
+   ========================================================= */
+
+// 全矢量 SVG 图标定义（严格禁止表情包，全矢量低饱和风格）
+const VEC_ICON = {
+  image: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`,
+  video: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="15" height="16" rx="3"/><path d="M17 9.5l5-3.5v12l-5-3.5z"/></svg>`,
+  download: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="M7 11.5l5 5 5-5"/><path d="M4 20h16"/></svg>`,
+  close: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
+  info: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M11 12h1v4h1"/></svg>`
+};
+
+function roundRect(ctx, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y,     x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x,     y + h, r);
+  ctx.arcTo(x,     y + h, x,     y,     r);
+  ctx.arcTo(x,     y,     x + w, y,     r);
+  ctx.closePath();
+}
+
+function drawContain(ctx, img, x, y, w, h, radius){
+  if(!img) return;
+  const nw = img.displayWidth || img.naturalWidth || img.videoWidth || img.width || 1;
+  const nh = img.displayHeight || img.naturalHeight || img.videoHeight || img.height || 1;
+  const r = Math.min(w / nw, h / nh);
+  const dw = nw * r;
+  const dh = nh * r;
+  const dx = x + (w - dw) / 2;
+  const dy = y + (h - dh) / 2;
+
+  ctx.save();
+  if(radius){
+    roundRect(ctx, x, y, w, h, radius);
+    ctx.clip();
+  }
+  ctx.drawImage(img, dx, dy, dw, dh);
+  ctx.restore();
+}
+
+function truncateText(ctx, text, maxW){
+  text = String(text || '');
+  if(ctx.measureText(text).width <= maxW) return text;
+  let s = text;
+  while(s.length > 1 && ctx.measureText(s + '…').width > maxW){
+    s = s.slice(0, -1);
+  }
+  return s + '…';
+}
+
+const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+
+/* 排版参数与画布初始化 */
+function prepareCanvasLayout(g){
+  const W = 680;
+  const PAD = 24;
+  const HEAD = 120;
+  const COLS = 5;
+  const GAP = 12;
+  const ROWGAP = 16;
+  const cellW = (W - PAD * 2 - GAP * (COLS - 1)) / COLS;
+  const cellImgH = cellW;
+  const nameH = 22;
+  const cellH = cellImgH + nameH;
+  const rows = Math.ceil(g.items.length / COLS);
+
+  const dividerY = PAD + HEAD + 14;
+  const gridTop = dividerY + 16;
+  const H = gridTop + rows * (cellH + ROWGAP) - ROWGAP + PAD;
+
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  return { cv, ctx, W, H, PAD, HEAD, COLS, GAP, ROWGAP, cellW, cellImgH, cellH, gridTop, dividerY };
+}
+
+/* 获取动图/静态图二进制流（支持全帧保真代理） */
+async function fetchBinaryStream(url){
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if(res.ok) return await res.arrayBuffer();
+  } catch(e){}
+
+  const proxies = [
+    // &n=-1 保留所有 GIF/WebP 动图时间帧，防止被压缩首帧
+    u => `https://wsrv.nl/?url=${encodeURIComponent(u)}&n=-1`,
+    u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+    u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`
+  ];
+
+  for(const p of proxies){
+    try {
+      const res = await fetch(p(url));
+      if(res.ok) return await res.arrayBuffer();
+    } catch(e){}
+  }
+  return null;
+}
+
+/* 动图底层逐帧解码器（解析出带有真实毫秒时间戳的逐帧队列） */
+async function loadPlayableItem(url){
+  if(typeof window.ImageDecoder !== 'undefined'){
+    try {
+      const buf = await fetchBinaryStream(url);
+      if(buf && buf.byteLength > 0){
+        let type = 'image/gif';
+        const lower = url.toLowerCase();
+        if(lower.includes('.webp')) type = 'image/webp';
+        else if(lower.includes('.png')) type = 'image/png';
+
+        const decoder = new ImageDecoder({ data: buf, type });
+        await decoder.tracks.ready;
+        const track = decoder.tracks.selectedTrack;
+        const count = track.frameCount;
+
+        if(count > 1){
+          const frames = [];
+          let totalDuration = 0;
+          for(let i = 0; i < count; i++){
+            const res = await decoder.decode({ frameIndex: i });
+            // 微秒转为毫秒
+            const dur = Math.max(20, (res.image.duration || 100000) / 1000);
+            frames.push({
+              image: res.image,
+              duration: dur,
+              timestamp: totalDuration
+            });
+            totalDuration += dur;
+          }
+          return {
+            type: 'animated',
+            frames,
+            totalDuration: totalDuration || 1000,
+            close: () => {
+              frames.forEach(f => {
+                try { f.image.close(); } catch(e){}
+              });
+            }
+          };
+        } else if(count === 1){
+          const res = await decoder.decode({ frameIndex: 0 });
+          return {
+            type: 'static',
+            image: res.image,
+            close: () => { try { res.image.close(); } catch(e){} }
+          };
+        }
+      }
+    } catch(err){}
+  }
+
+  // 降级为常规图片对象
+  const img = await loadImageForCanvas(url);
+  return {
+    type: 'static',
+    image: img,
+    close: () => {}
+  };
+}
+
+/* 根据当前录制毫秒时间，抓取该动图对应的精确动态帧 */
+function getItemDrawable(item, elapsed){
+  if(!item) return null;
+  if(item.type === 'static') return item.image;
+  if(item.type === 'animated' && item.frames && item.frames.length){
+    if(item.frames.length === 1) return item.frames[0].image;
+    const curTime = elapsed % item.totalDuration;
+    let chosen = item.frames[0];
+    for(let i = 0; i < item.frames.length; i++){
+      const f = item.frames[i];
+      if(curTime >= f.timestamp && curTime < f.timestamp + f.duration){
+        chosen = f;
+        break;
+      }
+    }
+    return chosen.image;
+  }
+  return null;
+}
+
+/* 绘制单帧画面（低饱和灰白极简风格） */
+function drawSingleFrame(ctx, g, playables, layout, elapsed = 0){
+  const { W, H, PAD, HEAD, COLS, GAP, ROWGAP, cellW, cellImgH, cellH, gridTop, dividerY } = layout;
+
+  ctx.fillStyle = '#fafafa';
+  ctx.fillRect(0, 0, W, H);
+
+  // 缩略图底色与圆角
+  roundRect(ctx, PAD, PAD, HEAD, HEAD, 12);
+  ctx.fillStyle = '#f1f1f2';
+  ctx.fill();
+
+  const firstDrawable = getItemDrawable(playables[0], elapsed);
+  drawContain(ctx, firstDrawable, PAD + 8, PAD + 8, HEAD - 16, HEAD - 16, 8);
+
+  // 标题与作者文字（低饱和浅灰）
+  const tx = PAD + HEAD + 18;
+  const maxW = W - PAD - tx;
+
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#83838a';
+  ctx.font = `600 24px ${FONT}`;
+  ctx.fillText(truncateText(ctx, g.name || '未命名表情包', maxW), tx, PAD + 18);
+
+  ctx.fillStyle = '#a9a9ae';
+  ctx.font = `14px ${FONT}`;
+  ctx.fillText(truncateText(ctx, g.author || '', maxW), tx, PAD + 54);
+
+  ctx.fillStyle = '#c2c2c7';
+  ctx.font = `12.5px ${FONT}`;
+  ctx.fillText('共 ' + g.items.length + ' 张', tx, PAD + 82);
+
+  // 超浅灰分割线
+  ctx.fillStyle = '#eeeeef';
+  ctx.fillRect(PAD, dividerY, W - PAD * 2, 1);
+
+  // 网格动态逐帧绘制
+  g.items.forEach((it, i)=>{
+    const r = Math.floor(i / COLS);
+    const c = i % COLS;
+    const x = PAD + c * (cellW + GAP);
+    const y = gridTop + r * (cellH + ROWGAP);
+
+    roundRect(ctx, x, y, cellW, cellImgH, 9);
+    ctx.fillStyle = '#f1f1f2';
+    ctx.fill();
+
+    const currentDrawable = getItemDrawable(playables[i], elapsed);
+    drawContain(ctx, currentDrawable, x + 5, y + 5, cellW - 10, cellImgH - 10, 7);
+
+    ctx.fillStyle = '#9c9ca1';
+    ctx.font = `11.5px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(truncateText(ctx, it.name, cellW), x + cellW / 2, y + cellImgH + 5);
+    ctx.textAlign = 'left';
+  });
+}
+
+/* 导出为静态 PNG */
+async function renderCardToBlob(g){
+  const layout = prepareCanvasLayout(g);
+  const playables = await Promise.all(g.items.map(it => loadPlayableItem(it.url)));
+  drawSingleFrame(layout.ctx, g, playables, layout, 0);
+  playables.forEach(p => p && p.close && p.close());
+
+  return await new Promise((resolve, reject)=>{
+    try{
+      layout.cv.toBlob(b => b ? resolve(b) : reject(new Error('生成图片失败')), 'image/png');
+    }catch(err){
+      try{
+        const dataUrl = layout.cv.toDataURL('image/png');
+        const bin = atob(dataUrl.split(',')[1]);
+        const u8 = new Uint8Array(bin.length);
+        for(let i=0; i<bin.length; i++) u8[i] = bin.charCodeAt(i);
+        resolve(new Blob([u8], { type:'image/png' }));
+      }catch(e){
+        reject(new Error('图片受限，无法生成'));
+      }
+    }
+  });
+}
+
+/* 导出为动态卡片视频（按照动图结束时间完整录制，真流动动效） */
+async function renderCardToVideo(g, onProgress){
+  const layout = prepareCanvasLayout(g);
+  const playables = await Promise.all(g.items.map(it => loadPlayableItem(it.url)));
+
+  // 根据动图自身结束时间（最大循环周期）计算视频时长
+  const animatedList = playables.filter(p => p && p.type === 'animated' && p.frames.length > 1);
+  let recordDuration = 3200;
+  if(animatedList.length > 0){
+    const maxLoop = Math.max(...animatedList.map(p => p.totalDuration));
+    recordDuration = Math.max(2000, Math.min(6000, maxLoop));
+  }
+
+  // 优先 mp4 其次 webm
+  let mimeType = 'video/mp4';
+  if(!MediaRecorder.isTypeSupported('video/mp4')){
+    mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  }
+
+  const stream = layout.cv.captureStream(30);
+  const recorder = new MediaRecorder(stream, { mimeType });
+  const chunks = [];
+  recorder.ondataavailable = e => { if(e.data && e.data.size > 0) chunks.push(e.data); };
+
+  const startTime = performance.now();
+
+  return new Promise((resolve, reject)=>{
+    recorder.onstop = () => {
+      playables.forEach(p => p && p.close && p.close());
+      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const videoBlob = new Blob(chunks, { type: mimeType });
+      resolve({ blob: videoBlob, ext });
+    };
+    recorder.onerror = e => {
+      playables.forEach(p => p && p.close && p.close());
+      reject(e);
+    };
+
+    recorder.start(100);
+
+    function tick(now){
+      const elapsed = now - startTime;
+      drawSingleFrame(layout.ctx, g, playables, layout, elapsed);
+      if(onProgress) onProgress(Math.min(99, Math.round((elapsed / recordDuration) * 100)));
+
+      if(elapsed < recordDuration){
+        requestAnimationFrame(tick);
+      } else {
+        recorder.stop();
+      }
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+/* 低饱和灰白预览弹窗（严格无黑深暗色，纯矢量图标） */
+function openMediaModal({ blob, filename, isVideo }){
+  const url = URL.createObjectURL(blob);
+  const mask = document.createElement('div');
+  mask.style.cssText = `
+    position:fixed;inset:0;z-index:999;
+    background:rgba(235,235,238,0.78);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:16px;box-sizing:border-box;
+  `;
+
+  mask.innerHTML = `
+    <div style="background:#fdfdfd;border:1px solid #e2e2e6;border-radius:18px;max-width:390px;width:100%;box-shadow:0 8px 30px rgba(180,180,190,.22);display:flex;flex-direction:column;overflow:hidden;">
+      <div style="padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #f0f0f3;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:#85858b;font-weight:600;">
+          <span style="display:flex;color:#9d9da2;">${VEC_ICON.info}</span>
+          ${isVideo ? '动态视频生成完成' : '长卡片图片生成完成'}
+        </div>
+        <button id="closeModalIcon" style="border:none;background:transparent;cursor:pointer;color:#a9a9ae;padding:4px;display:flex;">
+          ${VEC_ICON.close}
+        </button>
+      </div>
+
+      <div style="padding:12px 16px 4px;font-size:11.5px;color:#9b9ba0;line-height:1.6;">
+        ${isVideo ? '动图已按结束周期逐帧合成视频，长按视频或点击下载保存进手机相册。' : '长按下方卡片图片，选择「保存到相册」。'}
+      </div>
+
+      <div style="max-height:56vh;margin:10px 16px;overflow-y:auto;border-radius:12px;background:#f5f5f7;border:1px solid #eaeaea;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;">
+        ${isVideo ? `
+          <video src="${url}" autoplay loop muted playsinline style="display:block;width:100%;height:auto;border-radius:12px;"></video>
+        ` : `
+          <img src="${url}" alt="预览" style="display:block;width:100%;height:auto;border-radius:12px;">
+        `}
+      </div>
+
+      <div style="padding:10px 16px 14px;display:flex;gap:8px;justify-content:flex-end;">
+        <a id="btnDirectDl" href="${url}" download="${filename}" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:10px;background:#f2f2f5;color:#808085;font-size:12px;border:1px solid #e1e1e6;">
+          <span style="display:flex;">${VEC_ICON.download}</span>
+          下载文件
+        </a>
+        <button id="btnFinish" style="border:1px solid #dbdbe0;background:#eaeaed;color:#75757a;padding:7px 15px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;">
+          完成
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(mask);
+
+  const close = () => {
+    URL.revokeObjectURL(url);
+    mask.remove();
+  };
+
+  mask.querySelector('#closeModalIcon').onclick = close;
+  mask.querySelector('#btnFinish').onclick = close;
+  mask.onclick = (e) => { if(e.target === mask) close(); };
+}
+
+/* 导出入口：自动按动图周期完成录制 */
+async function exportGroup(g, btn){
+  if(btn.disabled) return;
+  const lbl = btn.querySelector('.lbl');
+  const oldText = lbl.textContent;
+
+  const hasAnimated = g.items.some(it => /\.(gif|webp)($|\?)/i.test(it.url));
+
+  const choice = await showModal({
+    title: '保存表情包卡片',
+    body: `<div style="font-size:12.5px;color:#9b9ba0;margin-bottom:12px;">
+             ${hasAnimated ? '检测到当前表情包包含动态图片，请选择保存方式：' : '请选择卡片保存类型：'}
+           </div>`,
+    buttons: [
+      { label: '取消', value: 0 },
+      { label: '保存为视频 (保留动效)', value: 'video', primary: hasAnimated },
+      { label: '保存为长图 (PNG)', value: 'image', primary: !hasAnimated }
+    ]
+  });
+
+  if(!choice) return;
+
+  btn.disabled = true;
+  lbl.textContent = '解析动图中…';
+
+  try {
+    const safeName = (g.name || '表情包').replace(/[\\/:*?"<>|]/g, '_');
+
+    if(choice === 'video'){
+      lbl.textContent = '录制中 0%';
+      const { blob, ext } = await renderCardToVideo(g, p => {
+        lbl.textContent = `录制中 ${p}%`;
+      });
+      const filename = `${safeName}.${ext}`;
+
+      const file = new File([blob], filename, { type: blob.type });
+      if(navigator.canShare && navigator.canShare({ files: [file] })){
+        try {
+          await navigator.share({ files: [file], title: g.name });
+          toast('操作完成');
+          return;
+        }catch(e){}
+      }
+      openMediaModal({ blob, filename, isVideo: true });
+      toast('长按视频或点击下载');
+    } else {
+      lbl.textContent = '绘制中…';
+      const blob = await renderCardToBlob(g);
+      const filename = `${safeName}.png`;
+
+      const file = new File([blob], filename, { type: 'image/png' });
+      if(navigator.canShare && navigator.canShare({ files: [file] })){
+        try {
+          await navigator.share({ files: [file], title: g.name });
+          toast('操作完成');
+          return;
+        }catch(e){}
+      }
+      openMediaModal({ blob, filename, isVideo: false });
+      toast('长按图片即可保存进相册');
+    }
+  } catch(err){
+    toast('保存失败：' + (err.message || '未知错误'));
+  } finally {
+    btn.disabled = false;
+    lbl.textContent = oldText;
+  }
+}
+
+/* =========================================================
+   刷新整体链接
+   ========================================================= */
+const btnRefresh = document.getElementById('btnRefresh');
+
+btnRefresh.addEventListener('click', async ()=>{
+  const all = sortedGroups();
+  if(!all.length){ toast('还没有导入表情包'); return; }
+  if(btnRefresh.disabled) return;
+
+  const lbl = btnRefresh.querySelector('.lbl');
+  const oldText = lbl.textContent;
+  btnRefresh.disabled = true;
+  lbl.textContent = '检查中…';
+
+  const bad = [];
+  await Promise.all(all.map(g =>
+    Promise.all(g.items.map(async it=>{
+      const ok = await checkImage(it.url);
+      if(!ok) bad.push({ name: it.name, url: it.url });
+    }))
+  ));
+
+  btnRefresh.disabled = false;
+  lbl.textContent = oldText;
+
+  if(!bad.length){
+    await showModal({
+      title: '检查完成',
+      body: `<div class="ok-line">${ICON.check}</div>
+             <div class="ok-text">所有表情包链接都没有问题</div>`,
+      buttons: [{ label:'好的', value:1, primary:true }]
+    });
+  }else{
+    await showModal({
+      title: '发现失效链接',
+      body: `<div class="warn-text">以下 ${bad.length} 个表情包链接无法加载：</div>
+             <div class="bad-list">
+               ${bad.map(b=>`
+                 <div class="bad-item">
+                   <div class="bad-name">${esc(b.name)}</div>
+                   <div class="bad-url">${esc(b.url)}</div>
+                 </div>`).join('')}
+             </div>`,
+      buttons: [{ label:'知道了', value:1, primary:true }]
+    });
+  }
+});
+
+/* =========================================================
+   页面切换
+   ========================================================= */
+const pageHome   = document.getElementById('pageHome');
+const pageManage = document.getElementById('pageManage');
+const tabHome    = document.getElementById('tabHome');
+const tabManage  = document.getElementById('tabManage');
+
+function switchPage(which){
+  if(which === 'home'){
+    pageHome.style.display = '';
+    pageManage.style.display = 'none';
+    tabHome.classList.add('active');
+    tabManage.classList.remove('active');
+    renderHome();
+  }else{
+    pageHome.style.display = 'none';
+    pageManage.style.display = '';
+    tabHome.classList.remove('active');
+    tabManage.classList.add('active');
+    renderManage();
+  }
+  window.scrollTo({ top:0, behavior:'auto' });
+}
+
+tabHome.addEventListener('click', ()=> switchPage('home'));
+tabManage.addEventListener('click', ()=> switchPage('manage'));
+
+/* =========================================================
+   搜索
+   ========================================================= */
+homeSearch.addEventListener('input', renderHome);
+manageSearch.addEventListener('input', renderManage);
+
+/* =========================================================
+   启动
+   ========================================================= */
+loadGroups();
+renderHome();
+renderManage();
+</script>
+</body>
+</html>
