@@ -383,6 +383,155 @@ button{font-family:inherit;cursor:pointer;}
   color:#85858b;line-height:1.65;font-family:inherit;
   outline:none;
 }
+
+/* ---------------- 制作页（三列网格与备用区） ---------------- */
+.make-grid{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:10px;
+  margin-top:14px;
+}
+.make-cell{
+  background:#fdfdfd;
+  border:1px solid #e6e6e8;
+  border-radius:12px;
+  padding:8px;
+  position:relative;
+  box-shadow:0 1px 3px rgba(190,190,198,.07);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.make-img-wrap{
+  width:100%;
+  aspect-ratio:1/1;
+  background:#f1f1f2;
+  border-radius:8px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.make-img-wrap img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.make-del-btn{
+  position:absolute;
+  top:5px;
+  right:5px;
+  width:22px;
+  height:22px;
+  border-radius:50%;
+  background:rgba(238,238,240,.88);
+  backdrop-filter:blur(4px);
+  border:1px solid #e0e0e4;
+  color:#9a9aa0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  padding:0;
+  transition:background .15s, color .15s;
+}
+.make-del-btn:active{
+  background:#e2e2e5;
+  color:#75757a;
+}
+.make-name-input{
+  width:100%;
+  margin-top:8px;
+  padding:5px 7px;
+  font-size:11.5px;
+  color:#85858b;
+  background:#f7f7f8;
+  border:1px solid #e6e6e8;
+  border-radius:7px;
+  outline:none;
+  text-align:center;
+  font-family:inherit;
+  transition:border-color .15s, background .15s;
+}
+.make-name-input:focus{
+  border-color:#dcdce0;
+  background:#ffffff;
+}
+
+/* 备用区 */
+.stash-box{
+  background:#fdfdfd;
+  border:1px dashed #dcdce0;
+  border-radius:12px;
+  padding:10px 12px;
+  margin-top:12px;
+}
+.stash-head{
+  font-size:11.5px;
+  color:#a9a9ae;
+  font-weight:600;
+  margin-bottom:8px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.stash-list{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  max-height:170px;
+  overflow-y:auto;
+}
+.stash-item{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:#f7f7f8;
+  border:1px solid #eaeaed;
+  border-radius:8px;
+  padding:5px 8px;
+}
+.stash-thumb{
+  width:24px;
+  height:24px;
+  border-radius:5px;
+  background:#f1f1f2;
+  overflow:hidden;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.stash-thumb img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.stash-url{
+  flex:1;
+  min-width:0;
+  font-size:10.5px;
+  color:#b0b0b5;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.stash-btn{
+  padding:3px 7px;
+  font-size:10.5px;
+  border-radius:6px;
+  border:1px solid #e0e0e4;
+  background:#f0f0f3;
+  color:#85858a;
+  cursor:pointer;
+  flex-shrink:0;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+}
+.stash-btn:active{
+  background:#e5e5e9;
+}
 </style>
 </head>
 <body>
@@ -420,6 +569,58 @@ button{font-family:inherit;cursor:pointer;}
     </div>
 
     <div id="homeList"></div>
+  </div>
+</div>
+
+<!-- ==================== 制作页 ==================== -->
+<div id="pageMake" style="display:none">
+  <div class="topbar">
+    <div style="font-size:15px;font-weight:600;color:#85858b;padding:4px 0 2px;">纯链接批量制作</div>
+  </div>
+
+  <div class="content">
+    <div class="import-box" id="makeBox">
+      <textarea id="makeText" placeholder="粘贴纯链接即可，每行一个或连在一起：&#10;https://example.com/1.png&#10;https://example.com/2.gif"></textarea>
+      <div class="import-foot">
+        <span class="parse-count" id="makeParseCount"></span>
+        <span class="spacer"></span>
+        <button class="ibtn" id="btnMakeClear">
+          <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 12.2h9L17.5 7"/></svg></span>
+          清空
+        </button>
+        <button class="ibtn primary" id="btnMakeImport">
+          <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 10.5l4 4 4-4"/><path d="M5 19h14"/></svg></span>
+          解析导入
+        </button>
+      </div>
+    </div>
+
+    <!-- 备用区 (被叉掉的链接显示在此) -->
+    <div class="stash-box" id="stashBox" style="display:none;">
+      <div class="stash-head">
+        <span>备用收录区 (<span id="stashCount">0</span>)</span>
+        <button class="stash-btn" id="btnRestoreAll">全部恢复回输入框</button>
+      </div>
+      <div class="stash-list" id="stashList"></div>
+    </div>
+
+    <!-- 制作完成保存按键与三列卡片展示区 -->
+    <div id="makeWorkArea" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:0 2px;">
+        <span style="font-size:12px;color:#a9a9ae;" id="makeWorkCount">当前表情：0 张</span>
+        <button class="ibtn primary" id="btnSaveMake">
+          <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>
+          保存表情包组
+        </button>
+      </div>
+
+      <div class="make-grid" id="makeGrid"></div>
+    </div>
+
+    <div class="foot-info">
+      支持纯链接提取与快速逐个命名<br>
+      点击表情包右上角叉号可移入备用区
+    </div>
   </div>
 </div>
 
@@ -476,6 +677,10 @@ button{font-family:inherit;cursor:pointer;}
     <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6.2 10v9.2h11.6V10"/></svg></span>
     主页
   </button>
+  <button class="tab" id="tabMake">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+    制作
+  </button>
   <button class="tab" id="tabFormat">
     <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h14"/></svg></span>
     输入格式
@@ -500,7 +705,8 @@ const ICON = {
   trash:       `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 12.2h9L17.5 7"/></svg>`,
   check:       `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg>`,
   copy:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
-  edit:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`
+  edit:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+  undo:        `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`
 };
 
 const STORAGE_KEY = 'emojiPreviewGroups_v1';
@@ -515,6 +721,32 @@ function loadGroups(){
     const raw = localStorage.getItem(STORAGE_KEY);
     groups = raw ? JSON.parse(raw) : [];
     if(!Array.isArray(groups)) groups = [];
+
+    // 【智能自愈】自动检测并修复历史数据中黏连的多个 https 链接（修复类似截图中的旧错误）
+    let hasRepaired = false;
+    groups.forEach(g => {
+      if(!g.items || !Array.isArray(g.items)) return;
+      const cleanItems = [];
+      g.items.forEach(it => {
+        // 拆分黏在一起的多个链接
+        const splitted = String(it.url || '').match(/https?:\/\/(?:(?!https?:\/\/)[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef"'<>`\\|])+/gi);
+        if(splitted && splitted.length > 1){
+          hasRepaired = true;
+          splitted.forEach((u, sIdx) => {
+            cleanItems.push({
+              name: sIdx === 0 ? (it.name || ('表情包' + (cleanItems.length + 1))) : ('表情包' + (cleanItems.length + 1)),
+              url: u.replace(/[，。、；！？）】》”’,.;!?)\]}]+$/, '')
+            });
+          });
+        } else {
+          cleanItems.push(it);
+        }
+      });
+      g.items = cleanItems;
+    });
+    if(hasRepaired){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(groups));
+    }
   }catch(e){ groups = []; }
 }
 
@@ -551,12 +783,16 @@ function toast(msg){
 }
 
 /* =========================================================
-   解析输入：文字 + 多个 URL
+   解析输入：文字 + 多个 URL（支持紧密黏连链接自动切分）
    ========================================================= */
 function parseInput(text){
   text = String(text || '').replace(/[\u00A0\u2000-\u200F\u2028\u2029\u202F\u205F\u3000\uFEFF]/g, ' ');
 
-  const urlRe = /https?:\/\/[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef"'<>`\\|]+/g;
+  // 1. 关键修复：当发现 https:// 紧贴在前一个非空白、非冒号字符后面时，强制换行分出一行
+  text = text.replace(/([^\s:：])(https?:\/\/)/gi, '$1\n$2');
+
+  // 2. 防吞并精准正则：绝不允许一个 URL 跨过下一个 https://
+  const urlRe = /https?:\/\/(?:(?!https?:\/\/)[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef"'<>`\\|])+/gi;
 
   const items = [];
   let last = 0, m;
@@ -1596,11 +1832,25 @@ const tabFormat    = document.getElementById('tabFormat');
 const formatSearch = document.getElementById('formatSearch');
 const formatList   = document.getElementById('formatList');
 
-// 生成指定格式文本
-function formatGroupText(group, layout = 'same-line', sep = 'colon'){
+// 生成指定格式文本（支持 keep 原样无需修改）
+function formatGroupText(group, layout = 'same-line', sep = 'keep'){
   if(!group || !group.items) return '';
   return group.items.map(it => {
-    let rawName = String(it.name || '').trim().replace(/[:：\s]+$/, '');
+    let nameStr = String(it.name || '').trim();
+
+    // 如果选择无需修改，则完全保留名字原状（不强制剥离已有的冒号或空格）
+    if(sep === 'keep'){
+      if(layout === 'two-line'){
+        return `${nameStr}\n${it.url}`;
+      } else {
+        // 同行输出时，若原名字末尾没有空格或标点，则补一个小空格隔开链接，避免连在一起
+        const needGap = !/[:：\s]$/.test(nameStr);
+        return `${nameStr}${needGap ? ' ' : ''}${it.url}`;
+      }
+    }
+
+    // 其他重排规则：先抹去末尾原本的标点，再按新选规则追加
+    let rawName = nameStr.replace(/[:：\s]+$/, '');
     let separator = '';
     if(sep === 'colon') separator = '：';
     else if(sep === 'space') separator = ' ';
@@ -1617,8 +1867,8 @@ function formatGroupText(group, layout = 'same-line', sep = 'colon'){
 // 格式选择弹窗与排版结果弹窗
 function openFormatWizard(group){
   let state = {
-    layout: 'same-line', // same-line (不固定一行一列) 或 two-line (一行一列)
-    sep: 'colon'         // colon (加冒号), none (删除空格/冒号), space (加空格)
+    layout: (group.formatPreset && group.formatPreset.layout) || 'same-line',
+    sep: (group.formatPreset && group.formatPreset.sep) || 'keep' // 默认优先保持无需修改
   };
 
   // 第一步：选择排版规则
@@ -1642,6 +1892,10 @@ function openFormatWizard(group){
 
             <div class="fmt-sec-title">表情包名字间隔</div>
             <div class="fmt-radio-group">
+              <label class="fmt-option">
+                <input type="radio" name="fmtSep" value="keep" ${state.sep==='keep'?'checked':''}>
+                <span>无需修改 (保持原样)</span>
+              </label>
               <label class="fmt-option">
                 <input type="radio" name="fmtSep" value="colon" ${state.sep==='colon'?'checked':''}>
                 <span>名字后面加“：”排列</span>
@@ -1708,7 +1962,6 @@ function openFormatWizard(group){
     };
 
     modalRoot.querySelector('#fmtSaveBtn').onclick = () => {
-      // 储存格式化记录到组元数据
       group.formatPreset = { layout: state.layout, sep: state.sep };
       saveGroups();
       renderFormatList();
@@ -1798,7 +2051,276 @@ function renderFormatList(){
 }
 
 /* =========================================================
-   页面切换
+   纯链接制作模块 (三列网格、备用区收录与永久保存)
+   ========================================================= */
+const pageMake        = document.getElementById('pageMake');
+const tabMake         = document.getElementById('tabMake');
+const makeBox         = document.getElementById('makeBox');
+const makeText        = document.getElementById('makeText');
+const btnMakeClear    = document.getElementById('btnMakeClear');
+const btnMakeImport   = document.getElementById('btnMakeImport');
+const makeParseCount  = document.getElementById('makeParseCount');
+const stashBox        = document.getElementById('stashBox');
+const stashCount      = document.getElementById('stashCount');
+const stashList       = document.getElementById('stashList');
+const btnRestoreAll   = document.getElementById('btnRestoreAll');
+const makeWorkArea    = document.getElementById('makeWorkArea');
+const makeWorkCount   = document.getElementById('makeWorkCount');
+const makeGrid        = document.getElementById('makeGrid');
+const btnSaveMake     = document.getElementById('btnSaveMake');
+
+let makeItems = []; // 当前编辑区列表: [{ url, name }]
+let stashUrls = []; // 备用区列表: [url1, url2...]
+
+// 纯链接正则识别 (遇到黏连自动拆分出多行)
+function parseRawUrls(text){
+  text = String(text || '').replace(/[\u00A0\u2000-\u200F\u2028\u2029\u202F\u205F\u3000\uFEFF]/g, ' ');
+
+  // 只要 https:// 紧贴在前面内容后，自动插入换行断开
+  text = text.replace(/([^\s:：])(https?:\/\/)/gi, '$1\n$2');
+
+  const urlRe = /https?:\/\/(?:(?!https?:\/\/)[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef"'<>`\\|])+/gi;
+  const urls = [];
+  let m;
+  while((m = urlRe.exec(text)) !== null){
+    const cleanUrl = m[0].replace(/[，。、；！？）】》”’,.;!?)\]}]+$/, '');
+    if(cleanUrl) urls.push(cleanUrl);
+  }
+  return urls;
+}
+
+// 制作输入框自适应展开与计数
+makeText.addEventListener('focus', ()=> makeBox.classList.add('expanded'));
+makeText.addEventListener('input', ()=>{
+  if(makeText.value.length > 0) makeBox.classList.add('expanded');
+  const urls = parseRawUrls(makeText.value);
+  if(urls.length){
+    makeParseCount.textContent = '识别到 ' + urls.length + ' 个链接';
+    makeParseCount.classList.add('has');
+  } else {
+    makeParseCount.textContent = '';
+    makeParseCount.classList.remove('has');
+  }
+});
+
+btnMakeClear.addEventListener('click', ()=>{
+  makeText.value = '';
+  makeParseCount.textContent = '';
+  makeParseCount.classList.remove('has');
+  makeText.focus();
+});
+
+// 解析导入至三列卡片
+btnMakeImport.addEventListener('click', ()=>{
+  const urls = parseRawUrls(makeText.value);
+  if(!urls.length){ toast('未识别到 https:// 链接'); return; }
+
+  // 批量追加到当前制作队列
+  urls.forEach(u => {
+    makeItems.push({ url: u, name: '' });
+  });
+
+  makeText.value = '';
+  makeParseCount.textContent = '';
+  makeParseCount.classList.remove('has');
+  makeBox.classList.remove('expanded');
+
+  renderMakeGrid();
+  toast('已导入 ' + urls.length + ' 个表情包');
+});
+
+// 渲染制作区三列网格
+function renderMakeGrid(){
+  if(!makeItems.length){
+    makeWorkArea.style.display = 'none';
+    makeGrid.innerHTML = '';
+    return;
+  }
+  makeWorkArea.style.display = 'block';
+  makeWorkCount.textContent = '当前表情：' + makeItems.length + ' 张';
+  makeGrid.innerHTML = '';
+
+  makeItems.forEach((it, idx) => {
+    const cell = document.createElement('div');
+    cell.className = 'make-cell';
+
+    cell.innerHTML = `
+      <button class="make-del-btn" title="删除并放入备用区">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="make-img-wrap">
+        <img src="${esc(it.url)}" alt="" onerror="this.style.visibility='hidden'">
+      </div>
+      <input type="text" class="make-name-input" placeholder="输入名字" value="${esc(it.name)}">
+    `;
+
+    // 绑定名字输入更新
+    const inName = cell.querySelector('.make-name-input');
+    inName.addEventListener('input', e => {
+      it.name = e.target.value.trim();
+    });
+
+    // 点击右上角叉号：从网格移除，并收纳到备用区
+    const delBtn = cell.querySelector('.make-del-btn');
+    delBtn.addEventListener('click', ()=>{
+      const removed = makeItems.splice(idx, 1)[0];
+      stashUrls.unshift(removed.url);
+      renderMakeGrid();
+      renderStashList();
+      toast('已移至备用区');
+    });
+
+    makeGrid.appendChild(cell);
+  });
+}
+
+// 渲染备用区列表
+function renderStashList(){
+  if(!stashUrls.length){
+    stashBox.style.display = 'none';
+    stashList.innerHTML = '';
+    return;
+  }
+  stashBox.style.display = 'block';
+  stashCount.textContent = stashUrls.length;
+  stashList.innerHTML = '';
+
+  stashUrls.forEach((u, i) => {
+    const item = document.createElement('div');
+    item.className = 'stash-item';
+    item.innerHTML = `
+      <div class="stash-thumb">
+        <img src="${esc(u)}" alt="" onerror="this.style.visibility='hidden'">
+      </div>
+      <div class="stash-url">${esc(u)}</div>
+      <button class="stash-btn">
+        <span style="display:flex;">${ICON.undo}</span>
+        恢复
+      </button>
+    `;
+
+    // 点击恢复：自动填入上面的总输入框，并从备用区移出
+    item.querySelector('.stash-btn').addEventListener('click', ()=>{
+      stashUrls.splice(i, 1);
+      const oldVal = makeText.value.trim();
+      makeText.value = oldVal ? (oldVal + '\n' + u) : u;
+      makeBox.classList.add('expanded');
+      makeText.dispatchEvent(new Event('input'));
+      renderStashList();
+      toast('已放回总输入框');
+    });
+
+    stashList.appendChild(item);
+  });
+}
+
+// 备用区全部恢复回输入框
+btnRestoreAll.addEventListener('click', ()=>{
+  if(!stashUrls.length) return;
+  const oldVal = makeText.value.trim();
+  const joined = stashUrls.join('\n');
+  makeText.value = oldVal ? (oldVal + '\n' + joined) : joined;
+  stashUrls = [];
+  makeBox.classList.add('expanded');
+  makeText.dispatchEvent(new Event('input'));
+  renderStashList();
+  toast('全部链接已放回总输入框');
+});
+
+// 保存制作表情包（永久保存 + 同步主页 + 同步生成图片/视频）
+btnSaveMake.addEventListener('click', async ()=>{
+  if(!makeItems.length){ toast('请先导入表情包'); return; }
+
+  // 1. 弹窗填写表情包组名字和作者
+  const info = await promptGroupInfo(makeItems.length);
+  if(!info) return;
+
+  // 格式化表情包项，未命名的自动按序号命名
+  const items = makeItems.map((it, idx) => ({
+    name: it.name || ('表情包' + (idx + 1)),
+    url: it.url
+  }));
+
+  const newGroup = {
+    id: 'g' + Date.now() + Math.random().toString(36).slice(2, 6),
+    name: info.name,
+    author: info.author,
+    items,
+    createdAt: Date.now()
+  };
+
+  // 2. 永久写入本地库
+  groups.unshift(newGroup);
+  saveGroups();
+
+  // 3. 清空制作面板并刷新列表
+  makeItems = [];
+  renderMakeGrid();
+  renderHome();
+  renderFormatList();
+  renderManage();
+
+  // 4. 立刻自动切换回主页，让新卡片同步展示在最前面
+  switchPage('home');
+  toast('已保存并同步至主页');
+
+  // 5. 立即弹窗询问是否同步生成长图或视频
+  const hasAnimated = newGroup.items.some(it => /\.(gif|webp)($|\?)/i.test(it.url));
+  const choice = await showModal({
+    title: '同步生成卡片媒体',
+    body: `<div style="font-size:12.5px;color:#9b9ba0;line-height:1.65;margin-bottom:12px;">
+             表情包已成功同步移至主页！<br>
+             是否现在为「<span style="color:#85858b;font-weight:600;">${esc(newGroup.name)}</span>」生成可保存的卡片图片或视频？
+           </div>`,
+    buttons: [
+      { label: '暂不生成', value: 0 },
+      { label: '生成长图 (PNG)', value: 'image', primary: !hasAnimated },
+      { label: '生成动态视频', value: 'video', primary: hasAnimated }
+    ]
+  });
+
+  if(!choice) return;
+
+  // 6. 执行 Canvas 绘制/录制，并弹出预览下载弹窗
+  toast(choice === 'video' ? '正在逐帧录制视频…' : '正在合成卡片长图…');
+  try {
+    const safeName = (newGroup.name || '表情包').replace(/[\\/:*?"<>|]/g, '_');
+    if(choice === 'video'){
+      const { blob, ext } = await renderCardToVideo(newGroup);
+      const filename = `${safeName}.${ext}`;
+
+      const file = new File([blob], filename, { type: blob.type });
+      if(navigator.canShare && navigator.canShare({ files: [file] })){
+        try {
+          await navigator.share({ files: [file], title: newGroup.name });
+          toast('操作完成');
+          return;
+        }catch(e){}
+      }
+      openMediaModal({ blob, filename, isVideo: true });
+      toast('长按视频即可保存进相册');
+    } else {
+      const blob = await renderCardToBlob(newGroup);
+      const filename = `${safeName}.png`;
+
+      const file = new File([blob], filename, { type: 'image/png' });
+      if(navigator.canShare && navigator.canShare({ files: [file] })){
+        try {
+          await navigator.share({ files: [file], title: newGroup.name });
+          toast('操作完成');
+          return;
+        }catch(e){}
+      }
+      openMediaModal({ blob, filename, isVideo: false });
+      toast('长按图片即可保存进相册');
+    }
+  } catch(err){
+    toast('生成失败：' + (err.message || '未知错误'));
+  }
+});
+
+/* =========================================================
+   页面切换扩展
    ========================================================= */
 const pageHome   = document.getElementById('pageHome');
 const pageManage = document.getElementById('pageManage');
@@ -1806,11 +2328,13 @@ const tabHome    = document.getElementById('tabHome');
 const tabManage  = document.getElementById('tabManage');
 
 function switchPage(which){
-  pageHome.style.display = (which === 'home') ? '' : 'none';
+  pageHome.style.display   = (which === 'home') ? '' : 'none';
+  pageMake.style.display   = (which === 'make') ? '' : 'none';
   pageFormat.style.display = (which === 'format') ? '' : 'none';
   pageManage.style.display = (which === 'manage') ? '' : 'none';
 
   tabHome.classList.toggle('active', which === 'home');
+  tabMake.classList.toggle('active', which === 'make');
   tabFormat.classList.toggle('active', which === 'format');
   tabManage.classList.toggle('active', which === 'manage');
 
@@ -1822,6 +2346,7 @@ function switchPage(which){
 }
 
 tabHome.addEventListener('click', ()=> switchPage('home'));
+tabMake.addEventListener('click', ()=> switchPage('make'));
 tabFormat.addEventListener('click', ()=> switchPage('format'));
 tabManage.addEventListener('click', ()=> switchPage('manage'));
 
