@@ -145,29 +145,93 @@ button{font-family:inherit;cursor:pointer;}
 .count{font-size:11.5px;color:#c2c2c7;flex-shrink:0;}
 .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
 
-/* ---------------- 管理页两列卡片 ---------------- */
+/* ---------------- 管理页两列卡片（高度自适应与精致排版） ---------------- */
 #manageList{
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  align-items:start; /* 关键：高度各自自适应，不强制拉伸统一高度 */
   gap:12px;
   margin-top:12px;
 }
 #manageList .card{
   margin-top:0;
   padding:10px;
+  position:relative;
 }
 #manageList .card-head{
+  display:flex;
+  align-items:flex-start;
   gap:8px;
   padding-bottom:8px;
   margin-bottom:8px;
+  position:relative;
 }
 #manageList .thumb-wrap{
-  width:42px;
-  height:42px;
-  border-radius:9px;
+  width:38px;
+  height:38px;
+  border-radius:8px;
+  flex-shrink:0;
 }
-#manageList .gname{font-size:12.5px;}
-#manageList .gauthor{font-size:10px;}
+#manageList .card-title{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  flex:1;
+  min-width:0;
+  padding-right:26px; /* 留出右上角小图标位置，防止长文字碰撞 */
+}
+#manageList .gname{
+  font-size:12.5px;
+  font-weight:600;
+  color:#83838a;
+  word-break:break-all;
+  line-height:1.35;
+}
+#manageList .gauthor{
+  font-size:10px;
+  color:#b3b3b8;
+  word-break:break-all;
+}
+
+/* 右上角纯矢量图标复制按键 */
+.mini-icon-btn{
+  position:absolute;
+  top:0;
+  right:0;
+  width:26px;
+  height:26px;
+  border-radius:7px;
+  border:1px solid #e6e6e8;
+  background:#f7f7f8;
+  color:#8d8d92;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  padding:0;
+  transition:background .15s;
+}
+.mini-icon-btn:active{background:#eeeeef;}
+
+/* 右侧“查看”小按键 */
+.view-btn{
+  position:absolute;
+  top:30px;
+  right:0;
+  padding:3px 6px;
+  border-radius:6px;
+  font-size:10.5px;
+  border:1px solid #e2e2e6;
+  background:#f7f7f8;
+  color:#85858b;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+}
+.view-btn:active{background:#ececef;}
+
 #manageList .grid{
   gap:4px;
 }
@@ -176,24 +240,30 @@ button{font-family:inherit;cursor:pointer;}
   margin-top:2px;
 }
 #manageList .card-foot{
-  flex-wrap:wrap;
-  gap:6px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
   margin-top:8px;
-}
-#manageList .count{
-  font-size:10.5px;
-}
-#manageList .ibtn{
-  padding:5px 9px;
-  font-size:11.5px;
   gap:4px;
 }
-#manageList .ibtn .ico svg{
-  width:12px;
-  height:12px;
+#manageList .count{
+  font-size:10px;
+  color:#c2c2c7;
 }
-#manageList .empty{
-  grid-column:1 / -1;
+
+/* 查看详情弹窗中的大卡片排版（消除拉伸空白） */
+.modal-view-body{
+  max-height:62vh;
+  overflow-y:auto;
+  padding:2px 0;
+  -webkit-overflow-scrolling:touch;
+}
+.modal-grid-3{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:8px;
+  margin-top:8px;
+  align-items:start; /* 关键：顶部对齐，严禁互相拉伸扯长 */
 }
 
 /* ---------------- 空状态 ---------------- */
@@ -401,18 +471,22 @@ button{font-family:inherit;cursor:pointer;}
   display:flex;
   flex-direction:column;
   align-items:center;
+  min-width:0;
+  min-height:0; /* 防止子元素撑大容器 */
+  box-sizing:border-box;
 }
 .make-img-wrap{
   width:100%;
-  aspect-ratio:1/1;
+  aspect-ratio:1 / 1; /* 严格 1:1 正方形 */
   background:#f1f1f2;
   border-radius:8px;
   overflow:hidden;
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  position:relative; /* 关键：配合子绝对定位 */
+  flex-shrink:0;
 }
 .make-img-wrap img{
+  position:absolute; /* 锁定尺寸，彻底杜绝竖长图把卡片撑爆撑高 */
+  inset:0;
   width:100%;
   height:100%;
   object-fit:contain;
@@ -424,20 +498,25 @@ button{font-family:inherit;cursor:pointer;}
   width:22px;
   height:22px;
   border-radius:50%;
-  background:rgba(238,238,240,.88);
-  backdrop-filter:blur(4px);
-  border:1px solid #e0e0e4;
-  color:#9a9aa0;
+  background:#ffffff; /* 纯净浅白底色，不再被背景或图片吞掉 */
+  border:1px solid #dcdce0;
+  color:#83838a; /* 醒目低饱和灰矢量叉号 */
   display:flex;
   align-items:center;
   justify-content:center;
   cursor:pointer;
   padding:0;
-  transition:background .15s, color .15s;
+  z-index:10; /* 关键：强制置于顶层，绝不被图片遮挡 */
+  box-shadow:0 1px 4px rgba(180,180,190,.22);
+  transition:background .15s, color .15s, transform .12s;
 }
 .make-del-btn:active{
-  background:#e2e2e5;
-  color:#75757a;
+  background:#f0f0f3;
+  transform:scale(.92);
+}
+.make-del-btn svg{
+  display:block;
+  pointer-events:none;
 }
 .make-name-input{
   width:100%;
@@ -706,7 +785,8 @@ const ICON = {
   check:       `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg>`,
   copy:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
   edit:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
-  undo:        `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`
+  undo:        `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
+  eye:         `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`
 };
 
 const STORAGE_KEY = 'emojiPreviewGroups_v1';
@@ -1119,6 +1199,245 @@ function renderHome(){
   });
 }
 
+/* =========================================================
+   管理页专属卡片重构（右上角纯图标、下方查看按钮、右下角保存）
+   ========================================================= */
+
+// 打开全屏查看与编辑（局部无刷新更新，彻底消除重复弹跳动画）
+function openGroupDetailViewer(g){
+  let tempStash = [];
+
+  // 1. 弹窗骨架只建立一次，不再重复创建与触发弹入动画
+  modalRoot.innerHTML = `
+    <div class="mask">
+      <div class="modal" style="max-width:390px;width:95%;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-size:14.5px;font-weight:600;color:#83838a;">${esc(g.name)}</div>
+            <div style="font-size:11px;color:#b3b3b8;">${esc(g.author ? ('作者: ' + g.author) : '')} · 共 <span id="vCount">${g.items.length}</span> 张</div>
+          </div>
+          <button id="vCloseBtn" style="border:none;background:transparent;cursor:pointer;color:#a9a9ae;padding:4px;display:flex;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="modal-view-body">
+          <!-- 备用区 (被叉掉的暂存) -->
+          <div id="vStashBox" style="display:none;background:#f8f8f9;border:1px dashed #dcdce0;border-radius:10px;padding:8px;margin-bottom:10px;">
+            <div style="font-size:11px;color:#a9a9ae;margin-bottom:6px;display:flex;justify-content:space-between;">
+              <span>备用区 (<span id="vStashCount">0</span>)</span>
+              <span style="font-size:10px;color:#c2c2c7;">点击恢复放回表情包组</span>
+            </div>
+            <div id="vStashList" style="display:flex;flex-direction:column;gap:5px;max-height:110px;overflow-y:auto;"></div>
+          </div>
+
+          <div class="modal-grid-3" id="vGrid"></div>
+        </div>
+
+        <div class="modal-foot" style="justify-content:space-between;align-items:center;">
+          <button class="ibtn" id="vDelGroupBtn" style="color:#b28e8e;border-color:#f0dede;">
+            <span class="ico">${ICON.trash}</span>
+            删除整组
+          </button>
+          <div style="display:flex;gap:6px;">
+            <button class="mbtn primary" id="vDoneBtn">完成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const vCountEl = modalRoot.querySelector('#vCount');
+  const vStashBox = modalRoot.querySelector('#vStashBox');
+  const vStashCount = modalRoot.querySelector('#vStashCount');
+  const vStashList = modalRoot.querySelector('#vStashList');
+  const vGrid = modalRoot.querySelector('#vGrid');
+
+  // 关闭并同步所有底层列表
+  const close = () => {
+    modalRoot.innerHTML = '';
+    renderHome();
+    renderManage();
+    renderFormatList();
+  };
+
+  modalRoot.querySelector('#vCloseBtn').onclick = close;
+  modalRoot.querySelector('#vDoneBtn').onclick = close;
+  modalRoot.querySelector('.mask').onclick = e => { if(e.target.classList.contains('mask')) close(); };
+
+  modalRoot.querySelector('#vDelGroupBtn').onclick = () => {
+    close();
+    confirmDelete(g);
+  };
+
+  // 2. 核心：仅更新内部九宫格和备用区列表，弹窗整体完全静止，零抖动！
+  function updateInnerContent(){
+    vCountEl.textContent = g.items.length;
+    vStashCount.textContent = tempStash.length;
+    vStashBox.style.display = tempStash.length ? 'block' : 'none';
+
+    // 局部更新表情包九宫格
+    vGrid.innerHTML = '';
+    g.items.forEach((it, idx) => {
+      const cell = document.createElement('div');
+      cell.className = 'make-cell';
+      cell.innerHTML = `
+        <button class="make-del-btn" title="删除并存入备用区">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="make-img-wrap">
+          <img src="${esc(it.url)}" alt="" onerror="this.style.visibility='hidden'">
+        </div>
+        <div style="font-size:11px;color:#85858b;margin-top:6px;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          ${esc(it.name)}
+        </div>
+      `;
+
+      // 点击叉号移入备用区：就地更新，不重弹弹窗
+      cell.querySelector('.make-del-btn').onclick = (e) => {
+        e.stopPropagation();
+        const removed = g.items.splice(idx, 1)[0];
+        tempStash.unshift(removed);
+        saveGroups();
+        updateInnerContent();
+      };
+
+      vGrid.appendChild(cell);
+    });
+
+    // 局部更新备用区
+    vStashList.innerHTML = '';
+    tempStash.forEach((st, sIdx) => {
+      const sItem = document.createElement('div');
+      sItem.className = 'stash-item';
+      sItem.innerHTML = `
+        <div class="stash-thumb"><img src="${esc(st.url)}" alt=""></div>
+        <div class="stash-url">${esc(st.name)}</div>
+        <button class="stash-btn">恢复</button>
+      `;
+
+      // 点击恢复：就地更新放回
+      sItem.querySelector('.stash-btn').onclick = (e) => {
+        e.stopPropagation();
+        const restored = tempStash.splice(sIdx, 1)[0];
+        g.items.push(restored);
+        saveGroups();
+        updateInnerContent();
+      };
+
+      vStashList.appendChild(sItem);
+    });
+  }
+
+  // 初始加载一次
+  updateInnerContent();
+}
+
+// 构建管理页专属卡片（纯矢量小图标在右上角，下方放查看，右下角放保存）
+function buildManageCard(g){
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  /* ---- 头部 ---- */
+  const head = document.createElement('div');
+  head.className = 'card-head';
+
+  const thumbWrap = document.createElement('div');
+  thumbWrap.className = 'thumb-wrap';
+  const thumb = document.createElement('img');
+  thumb.className = 'thumb';
+  thumb.loading = 'lazy';
+  thumb.src = (g.items[0] && g.items[0].url) || '';
+  thumb.onerror = () => thumb.classList.add('broken');
+  thumbWrap.appendChild(thumb);
+
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  const gn = document.createElement('span');
+  gn.className = 'gname';
+  gn.textContent = g.name || '未命名表情包';
+  title.appendChild(gn);
+  if(g.author){
+    const ga = document.createElement('span');
+    ga.className = 'gauthor';
+    ga.textContent = '@' + g.author;
+    title.appendChild(ga);
+  }
+
+  // 1. 右上角纯矢量图标（复制）
+  const copyBtn = document.createElement('button');
+  copyBtn.className = 'mini-icon-btn';
+  copyBtn.title = '复制全部链接';
+  copyBtn.innerHTML = ICON.copy;
+  copyBtn.onclick = (e) => {
+    e.stopPropagation();
+    copyGroupContent(g);
+  };
+
+  // 2. 复制图标下方放置“查看”按键
+  const viewBtn = document.createElement('button');
+  viewBtn.className = 'view-btn';
+  viewBtn.innerHTML = `<span style="display:flex;">${ICON.eye}</span><span>查看</span>`;
+  viewBtn.onclick = (e) => {
+    e.stopPropagation();
+    openGroupDetailViewer(g);
+  };
+
+  head.appendChild(thumbWrap);
+  head.appendChild(title);
+  head.appendChild(copyBtn);
+  head.appendChild(viewBtn);
+  card.appendChild(head);
+
+  /* ---- 网格（紧凑双行预览） ---- */
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  // 管理页默认展示前 10 张，精致不凌乱
+  g.items.slice(0, 10).forEach(it=>{
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+
+    const box = document.createElement('div');
+    box.className = 'cell-img';
+    const im = document.createElement('img');
+    im.loading = 'lazy';
+    im.src = it.url;
+    im.onerror = () => im.classList.add('broken');
+    box.appendChild(im);
+
+    const nm = document.createElement('div');
+    nm.className = 'cell-name';
+    nm.textContent = it.name;
+
+    cell.appendChild(box);
+    cell.appendChild(nm);
+    grid.appendChild(cell);
+  });
+  card.appendChild(grid);
+
+  /* ---- 底部：左侧数量，右下角保存 ---- */
+  const foot = document.createElement('div');
+  foot.className = 'card-foot';
+
+  const count = document.createElement('span');
+  count.className = 'count';
+  count.textContent = '共 ' + g.items.length + ' 张';
+  foot.appendChild(count);
+
+  // 3. 右下角专属保存按键 (PNG / 视频)
+  const saveBtn = iconBtn(ICON.download, '保存');
+  saveBtn.style.padding = '4px 8px';
+  saveBtn.style.fontSize = '11px';
+  saveBtn.onclick = (e) => {
+    e.stopPropagation();
+    exportGroup(g, saveBtn);
+  };
+  foot.appendChild(saveBtn);
+
+  card.appendChild(foot);
+  return card;
+}
+
 function renderManage(){
   const q = manageSearch.value.trim();
   manageList.innerHTML = '';
@@ -1138,9 +1457,8 @@ function renderManage(){
   }
 
   arr.forEach(g=>{
-    const { card, grid, expBtn } = buildCard(g, false);
+    const card = buildManageCard(g);
     manageList.appendChild(card);
-    applyCollapse(grid, expBtn);
   });
 }
 
