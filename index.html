@@ -4,14 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f2f2f3">
-<title>预览小工具</title>
-
-<!-- 浏览器标签页与快捷方式图标 -->
-<link rel="icon" type="image/jpeg" href="https://2.58sb.cn/file/img/ycQOiamy.jpg">
-<link rel="apple-touch-icon" href="https://2.58sb.cn/file/img/ycQOiamy.jpg">
-
-<!-- Chrome / Edge 桌面端可安装应用配置 (内联 Manifest) -->
-<link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%E9%A2%84%E8%A7%88%E5%B0%8F%E5%B7%A5%E5%85%B7%22%2C%22short_name%22%3A%22%E9%A2%84%E8%A7%88%E5%B0%8F%E5%B7%A5%E5%85%B7%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f2f2f3%22%2C%22theme_color%22%3A%22%23f2f2f3%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2F2.58sb.cn%2Ffile%2Fimg%2FycQOiamy.jpg%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fjpeg%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2F2.58sb.cn%2Ffile%2Fimg%2FycQOiamy.jpg%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fjpeg%22%7D%5D%7D">
+<title>表情包预览</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{margin:0;padding:0;}
@@ -312,6 +305,84 @@ button{font-family:inherit;cursor:pointer;}
   text-align:center;font-size:11px;color:#c9c9ce;
   padding:26px 0 10px;line-height:1.9;
 }
+
+/* ---------------- 输入格式页（横长条卡片与单选排版） ---------------- */
+.format-card{
+  background:#fdfdfd;
+  border:1px solid #e6e6e8;
+  border-radius:14px;
+  margin-top:10px;
+  padding:11px 13px;
+  box-shadow:0 1px 3px rgba(190,190,198,.07);
+}
+.format-head{
+  display:flex;
+  align-items:center;
+  gap:11px;
+}
+.format-thumb{
+  width:44px;height:44px;border-radius:10px;
+  background:#f1f1f2;overflow:hidden;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.format-thumb img{width:100%;height:100%;object-fit:contain;}
+.format-info{flex:1;min-width:0;cursor:pointer;}
+.format-name{font-size:13.5px;font-weight:600;color:#83838a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.format-sub{font-size:11px;color:#b3b3b8;margin-top:2px;}
+.format-actions{display:flex;align-items:center;gap:6px;}
+
+.format-expand-box{
+  display:none;
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid #f0f0f2;
+}
+.format-expand-box.show{display:block;}
+.format-text-preview{
+  width:100%;min-height:76px;max-height:180px;
+  background:#f6f6f7;border:1px solid #eaeaed;
+  border-radius:10px;padding:9px 11px;font-size:11.5px;
+  color:#8b8b90;line-height:1.65;overflow-y:auto;
+  white-space:pre-wrap;word-break:break-all;
+  font-family:inherit;
+}
+
+/* 格式单选卡片 */
+.fmt-sec-title{
+  font-size:11.5px;color:#a9a9ae;font-weight:600;
+  margin:10px 0 6px;
+}
+.fmt-sec-title:first-child{margin-top:0;}
+.fmt-radio-group{
+  display:flex;flex-direction:column;gap:6px;
+}
+.fmt-option{
+  display:flex;align-items:center;gap:8px;
+  background:#f7f7f8;border:1px solid #e6e6e8;
+  border-radius:9px;padding:8px 11px;
+  font-size:12.5px;color:#85858b;cursor:pointer;
+  user-select:none;transition:background .15s, border-color .15s;
+}
+.fmt-option:active{background:#eeeeef;}
+.fmt-option input[type="radio"]{
+  appearance:none;-webkit-appearance:none;
+  width:14px;height:14px;border-radius:50%;
+  border:1.5px solid #c2c2c7;outline:none;
+  margin:0;display:grid;place-content:center;
+}
+.fmt-option input[type="radio"]:checked{
+  border-color:#8d8d92;
+}
+.fmt-option input[type="radio"]:checked::before{
+  content:"";width:6px;height:6px;border-radius:50%;background:#8d8d92;
+}
+.fmt-result-box{
+  width:100%;height:160px;resize:none;
+  background:#f6f6f7;border:1px solid #eaeaed;
+  border-radius:10px;padding:9px 11px;font-size:12px;
+  color:#85858b;line-height:1.65;font-family:inherit;
+  outline:none;
+}
 </style>
 </head>
 <body>
@@ -329,7 +400,7 @@ button{font-family:inherit;cursor:pointer;}
 
   <div class="content">
     <div class="import-box" id="importBox">
-      <textarea id="importText" placeholder="表情包名字：https://...   （每行一个，名字写在链接前面即可）"></textarea>
+      <textarea id="importText" placeholder="表情包名字：https://...   （不限排版格式，都可以导入）"></textarea>
       <div class="import-foot">
         <span class="parse-count" id="parseCount"></span>
         <span class="spacer"></span>
@@ -349,6 +420,27 @@ button{font-family:inherit;cursor:pointer;}
     </div>
 
     <div id="homeList"></div>
+  </div>
+</div>
+
+<!-- ==================== 输入格式页 ==================== -->
+<div id="pageFormat" style="display:none">
+  <div class="topbar">
+    <div class="search">
+      <span class="si">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </span>
+      <input id="formatSearch" type="text" placeholder="搜索表情包格式列表">
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="formatList"></div>
+
+    <div class="foot-info">
+      表情包排版与格式管理<br>
+      点击横条展开文本，点击“更改”重新排版
+    </div>
   </div>
 </div>
 
@@ -384,6 +476,10 @@ button{font-family:inherit;cursor:pointer;}
     <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6.2 10v9.2h11.6V10"/></svg></span>
     主页
   </button>
+  <button class="tab" id="tabFormat">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h14"/></svg></span>
+    输入格式
+  </button>
   <button class="tab" id="tabManage">
     <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M18.2 5.8l-1.7 1.7M7.5 16.5l-1.7 1.7"/></svg></span>
     管理
@@ -403,7 +499,8 @@ const ICON = {
   download:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 10.5l4 4 4-4"/><path d="M5 19h14"/></svg>`,
   trash:       `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 12.2h9L17.5 7"/></svg>`,
   check:       `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg>`,
-  copy:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`
+  copy:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  edit:        `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`
 };
 
 const STORAGE_KEY = 'emojiPreviewGroups_v1';
@@ -1492,6 +1589,215 @@ btnRefresh.addEventListener('click', async ()=>{
 });
 
 /* =========================================================
+   输入格式模块（横长条、排版配置、排版结果弹窗）
+   ========================================================= */
+const pageFormat   = document.getElementById('pageFormat');
+const tabFormat    = document.getElementById('tabFormat');
+const formatSearch = document.getElementById('formatSearch');
+const formatList   = document.getElementById('formatList');
+
+// 生成指定格式文本
+function formatGroupText(group, layout = 'same-line', sep = 'colon'){
+  if(!group || !group.items) return '';
+  return group.items.map(it => {
+    let rawName = String(it.name || '').trim().replace(/[:：\s]+$/, '');
+    let separator = '';
+    if(sep === 'colon') separator = '：';
+    else if(sep === 'space') separator = ' ';
+    else if(sep === 'none') separator = '';
+
+    if(layout === 'two-line'){
+      return `${rawName}${separator}\n${it.url}`;
+    } else {
+      return `${rawName}${separator}${it.url}`;
+    }
+  }).join('\n');
+}
+
+// 格式选择弹窗与排版结果弹窗
+function openFormatWizard(group){
+  let state = {
+    layout: 'same-line', // same-line (不固定一行一列) 或 two-line (一行一列)
+    sep: 'colon'         // colon (加冒号), none (删除空格/冒号), space (加空格)
+  };
+
+  // 第一步：选择排版规则
+  function showStepConfig(){
+    modalRoot.innerHTML = `
+      <div class="mask">
+        <div class="modal" style="max-width:350px;">
+          <div class="modal-title">排版格式设置</div>
+          <div class="modal-body">
+            <div class="fmt-sec-title">名字与链接排布</div>
+            <div class="fmt-radio-group">
+              <label class="fmt-option">
+                <input type="radio" name="fmtLayout" value="same-line" ${state.layout==='same-line'?'checked':''}>
+                <span>不固定同行排列 (同一行)</span>
+              </label>
+              <label class="fmt-option">
+                <input type="radio" name="fmtLayout" value="two-line" ${state.layout==='two-line'?'checked':''}>
+                <span>一行一列排列 (名字与链接分行)</span>
+              </label>
+            </div>
+
+            <div class="fmt-sec-title">表情包名字间隔</div>
+            <div class="fmt-radio-group">
+              <label class="fmt-option">
+                <input type="radio" name="fmtSep" value="colon" ${state.sep==='colon'?'checked':''}>
+                <span>名字后面加“：”排列</span>
+              </label>
+              <label class="fmt-option">
+                <input type="radio" name="fmtSep" value="none" ${state.sep==='none'?'checked':''}>
+                <span>名字后面删除空格 / “：”</span>
+              </label>
+              <label class="fmt-option">
+                <input type="radio" name="fmtSep" value="space" ${state.sep==='space'?'checked':''}>
+                <span>名字后面加空格</span>
+              </label>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="mbtn" id="fmtCancel">取消</button>
+            <button class="mbtn primary" id="fmtPreviewBtn">排版并预览</button>
+          </div>
+        </div>
+      </div>`;
+
+    modalRoot.querySelectorAll('input[name="fmtLayout"]').forEach(r=>{
+      r.onchange = e => { state.layout = e.target.value; };
+    });
+    modalRoot.querySelectorAll('input[name="fmtSep"]').forEach(r=>{
+      r.onchange = e => { state.sep = e.target.value; };
+    });
+
+    modalRoot.querySelector('#fmtCancel').onclick = () => { modalRoot.innerHTML = ''; };
+    modalRoot.querySelector('.mask').onclick = e => { if(e.target.classList.contains('mask')) modalRoot.innerHTML = ''; };
+
+    modalRoot.querySelector('#fmtPreviewBtn').onclick = () => {
+      const formatted = formatGroupText(group, state.layout, state.sep);
+      showStepResult(formatted);
+    };
+  }
+
+  // 第二步：展示排版后的样子，提供复制、保存、重新修改
+  function showStepResult(formattedText){
+    modalRoot.innerHTML = `
+      <div class="mask">
+        <div class="modal" style="max-width:360px;">
+          <div class="modal-title">排版结果预览</div>
+          <div class="modal-body">
+            <div style="font-size:11.5px;color:#a9a9ae;margin-bottom:6px;">已完成排版，效果如下：</div>
+            <textarea class="fmt-result-box" id="fmtOutput" readonly>${esc(formattedText)}</textarea>
+          </div>
+          <div class="modal-foot" style="flex-wrap:wrap;gap:6px;">
+            <button class="mbtn" id="fmtBackBtn">重新修改格式</button>
+            <button class="mbtn" id="fmtSaveBtn">保存格式</button>
+            <button class="mbtn primary" id="fmtCopyBtn">复制进剪贴板</button>
+          </div>
+        </div>
+      </div>`;
+
+    modalRoot.querySelector('#fmtBackBtn').onclick = () => showStepConfig();
+
+    modalRoot.querySelector('#fmtCopyBtn').onclick = () => {
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(formattedText).then(()=> toast('已复制进剪贴板')).catch(()=> fallbackCopyText(formattedText));
+      } else {
+        fallbackCopyText(formattedText);
+      }
+    };
+
+    modalRoot.querySelector('#fmtSaveBtn').onclick = () => {
+      // 储存格式化记录到组元数据
+      group.formatPreset = { layout: state.layout, sep: state.sep };
+      saveGroups();
+      renderFormatList();
+      toast('格式已保存');
+      modalRoot.innerHTML = '';
+    };
+
+    modalRoot.querySelector('.mask').onclick = e => { if(e.target.classList.contains('mask')) modalRoot.innerHTML = ''; };
+  }
+
+  showStepConfig();
+}
+
+// 渲染横长条卡片列表
+function renderFormatList(){
+  const q = formatSearch.value.trim();
+  formatList.innerHTML = '';
+  const arr = sortedGroups().filter(g => fuzzyMatch(g.name, q));
+
+  if(!arr.length){
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = q ? '没有找到相关表情包组' : '还没有导入表情包';
+    formatList.appendChild(d);
+    return;
+  }
+
+  arr.forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'format-card';
+
+    const currentText = formatGroupText(
+      g,
+      g.formatPreset ? g.formatPreset.layout : 'same-line',
+      g.formatPreset ? g.formatPreset.sep : 'colon'
+    );
+
+    card.innerHTML = `
+      <div class="format-head">
+        <div class="format-thumb">
+          <img src="${(g.items[0] && g.items[0].url) || ''}" alt="" onerror="this.style.visibility='hidden'">
+        </div>
+        <div class="format-info">
+          <div class="format-name">${esc(g.name || '未命名表情包')}</div>
+          <div class="format-sub">共 ${g.items.length} 张表情 · 点击展开查看</div>
+        </div>
+        <div class="format-actions">
+          <button class="ibtn btn-fmt-edit">
+            <span class="ico">${ICON.edit}</span>
+            <span class="lbl">更改</span>
+          </button>
+          <button class="ibtn btn-fmt-toggle">
+            <span class="ico">${ICON.chevronDown}</span>
+          </button>
+        </div>
+      </div>
+      <div class="format-expand-box">
+        <pre class="format-text-preview">${esc(currentText)}</pre>
+      </div>
+    `;
+
+    const info = card.querySelector('.format-info');
+    const toggleBtn = card.querySelector('.btn-fmt-toggle');
+    const editBtn = card.querySelector('.btn-fmt-edit');
+    const expBox = card.querySelector('.format-expand-box');
+
+    let expanded = false;
+    const toggleExpand = () => {
+      expanded = !expanded;
+      expBox.classList.toggle('show', expanded);
+      toggleBtn.querySelector('.ico').innerHTML = expanded ? ICON.chevronUp : ICON.chevronDown;
+    };
+
+    info.addEventListener('click', toggleExpand);
+    toggleBtn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      toggleExpand();
+    });
+
+    editBtn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      openFormatWizard(g);
+    });
+
+    formatList.appendChild(card);
+  });
+}
+
+/* =========================================================
    页面切换
    ========================================================= */
 const pageHome   = document.getElementById('pageHome');
@@ -1500,36 +1806,35 @@ const tabHome    = document.getElementById('tabHome');
 const tabManage  = document.getElementById('tabManage');
 
 function switchPage(which){
-  if(which === 'home'){
-    pageHome.style.display = '';
-    pageManage.style.display = 'none';
-    tabHome.classList.add('active');
-    tabManage.classList.remove('active');
-    renderHome();
-  }else{
-    pageHome.style.display = 'none';
-    pageManage.style.display = '';
-    tabHome.classList.remove('active');
-    tabManage.classList.add('active');
-    renderManage();
-  }
+  pageHome.style.display = (which === 'home') ? '' : 'none';
+  pageFormat.style.display = (which === 'format') ? '' : 'none';
+  pageManage.style.display = (which === 'manage') ? '' : 'none';
+
+  tabHome.classList.toggle('active', which === 'home');
+  tabFormat.classList.toggle('active', which === 'format');
+  tabManage.classList.toggle('active', which === 'manage');
+
+  if(which === 'home') renderHome();
+  if(which === 'format') renderFormatList();
+  if(which === 'manage') renderManage();
+
   window.scrollTo({ top:0, behavior:'auto' });
 }
 
 tabHome.addEventListener('click', ()=> switchPage('home'));
+tabFormat.addEventListener('click', ()=> switchPage('format'));
 tabManage.addEventListener('click', ()=> switchPage('manage'));
 
 /* =========================================================
-   搜索
+   搜索与启动
    ========================================================= */
 homeSearch.addEventListener('input', renderHome);
+formatSearch.addEventListener('input', renderFormatList);
 manageSearch.addEventListener('input', renderManage);
 
-/* =========================================================
-   启动
-   ========================================================= */
 loadGroups();
 renderHome();
+renderFormatList();
 renderManage();
 </script>
 </body>
